@@ -751,7 +751,7 @@ Second \"item\" text"</string>
   <string name="morphe_caption_reset_shorts_done">يستخدم Shorts وضع ظهور الترجمة الحالي</string>
   <!-- layout.captions.autoTranslateCaptionsPatch -->
   <string name="morphe_auto_translate_additional_languages_title">لغات إضافية للترجمة التلقائية</string>
-  <string name="morphe_auto_translate_additional_languages_summary">يضيف أهداف ترجمة مُصنفة إلى القائمة. تعتمد الإتاحة على المصدر المحدد</string>
+  <string name="morphe_auto_translate_additional_languages_summary">يُضيف أهداف ترجمة مُصنّفة إلى القائمة. التوفر يعتمد على المصدر المحدد</string>
   <!-- layout.captions.captionCookiesPatch -->
   <string name="morphe_caption_cookies_title">ملفات تعريف ارتباط الترجمة</string>
   <string name="morphe_caption_cookies_summary">ملفات تعريف الارتباط المطلوب تعيينها في طلبات واجهة برمجة النصوص الموقوتة (Caption Data API)</string>
