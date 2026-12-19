@@ -55,16 +55,6 @@ public class CommentsFilter extends Filter {
      * Type of the entity that tells if the channel guidelines must be acknowledged before commenting.
      */
     private static final int CHANNEL_GUIDELINES_STATE_ENTITY_TYPE = 263;
-    /**
-     * Field of the live chat parameters with the chat filter.
-     */
-    private static final int CHAT_FILTER_FIELD = 16;
-    private static final long CHAT_FILTER_MODE_ALL_MESSAGES = 1;
-    /**
-     * Field of the chat filter with the filter mode.
-     */
-    private static final int CHAT_FILTER_MODE_FIELD = 1;
-    private static final long CHAT_FILTER_MODE_TOP_MESSAGES = 4;
     private static final String CHIP_BAR_PATH_PREFIX = "chip_bar.e";
     private static final String COMMENT_COMPOSER_PATH = "comment_composer.e";
     private static final String COMMENT_PATH = "|comment.e";
@@ -73,13 +63,8 @@ public class CommentsFilter extends Filter {
      */
     private static final int COMMENT_THREAD_COMMANDS_ENTITY_TYPE = 79;
     private static final String COMMENT_THREAD_PATH = "comment_thread.e";
-    private static final int CONTINUATION_BASE64_FLAGS = Base64.URL_SAFE | Base64.NO_WRAP;
     private static final int ID_LIVE_CHAT_ACTION_PANEL =
             ResourceUtils.getIdentifierOrThrow(ResourceType.ID, "live_chat_action_panel");
-    /**
-     * Field of the continuation with the parameters of the live chat.
-     */
-    private static final int LIVE_CHAT_PARAMETERS_FIELD = 119693434;
     /**
      * Icon types of the Shop button in the header of the live chat panel.
      */
@@ -682,7 +667,8 @@ public class CommentsFilter extends Filter {
      * @return The continuation of all messages, if the continuation is of top messages.
      */
     public static String setLiveChatInitialFilter(String continuation) {
-        if (!Settings.SHOW_LIVE_CHAT_ALL_MESSAGES.get() || continuation.isEmpty()) {
+        if (!Settings.SHOW_LIVE_CHAT_ALL_MESSAGES.get()
+                || continuation == null || continuation.isEmpty()) {
             return continuation;
         }
 
@@ -690,29 +676,19 @@ public class CommentsFilter extends Filter {
             // The padding of some continuations is URL encoded.
             final boolean urlEncoded = continuation.indexOf('%') >= 0;
             String base64 = urlEncoded ? Uri.decode(continuation) : continuation;
-            List<ProtoNode> message = ProtoNode.parse(Base64.decode(base64, CONTINUATION_BASE64_FLAGS));
-            if (message == null) {
+            final int flags = (LiveChatContinuation.useUrlSafeAlphabet(base64, urlEncoded)
+                    ? Base64.URL_SAFE
+                    : Base64.DEFAULT) | Base64.NO_WRAP
+                    | (base64.endsWith("=") ? 0 : Base64.NO_PADDING);
+            byte[] allMessages = LiveChatContinuation.rewriteLiveChatFilter(
+                    Base64.decode(base64, flags));
+            if (allMessages == null) {
                 return continuation;
             }
 
-            ProtoNode filterMode = ProtoNode.field(
-                    ProtoNode.message(message, LIVE_CHAT_PARAMETERS_FIELD, CHAT_FILTER_FIELD),
-                    CHAT_FILTER_MODE_FIELD
-            );
-            Long mode = filterMode == null ? null : filterMode.getVarint();
-            if (mode == null || mode != CHAT_FILTER_MODE_TOP_MESSAGES) {
-                return continuation;
-            }
-            // The patch sets the result on the app's proto. Both modes are one byte varints,
-            // so the continuation keeps its length and any cached serialized size stays valid.
-            filterMode.setVarint(CHAT_FILTER_MODE_ALL_MESSAGES);
-
-            final int flags = base64.endsWith("=")
-                    ? CONTINUATION_BASE64_FLAGS
-                    : CONTINUATION_BASE64_FLAGS | Base64.NO_PADDING;
-            String allMessages = Base64.encodeToString(ProtoNode.write(message), flags);
+            String encoded = Base64.encodeToString(allMessages, flags);
             Logger.printDebug(() -> "Live chat starts with all messages");
-            return urlEncoded ? Uri.encode(allMessages) : allMessages;
+            return urlEncoded ? Uri.encode(encoded) : encoded;
         } catch (Exception ex) {
             Logger.printException(() -> "setLiveChatInitialFilter failure", ex);
             return continuation;
